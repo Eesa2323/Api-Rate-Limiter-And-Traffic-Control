@@ -2,8 +2,6 @@
 
 A Spring Boot and React API traffic-management platform for configuring rate limits, testing requests and inspecting recorded traffic. Applications can use API keys, throttling, temporary IP bans and a basic gateway that forwards allowed requests to a public upstream.
 
-> **Development prototype:** This application is not production-ready. Rate-limit enforcement is synchronized within one backend process only. See [Deployment and security](#deployment-and-security) before exposing it to users.
-
 ## Features
 
 - **Workspaces:** Register and sign in, or start in an isolated guest workspace that expires after 24 hours.
