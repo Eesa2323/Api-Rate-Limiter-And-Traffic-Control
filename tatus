@@ -1,0 +1,8 @@
+[33m97b01ee[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m Added login, registration and guest sessions
+[33mbf7f106[m Added jwt auth and security settings
+[33m9ce2121[m Added request telemetry storage
+[33mfeccf90[m Added policy model and started logic
+[33m886d619[m Added api key models and repo
+[33m237514f[m Added app model and repo
+[33mf40b318[m Added user model and repo
+[33m18f026f[m Set up Spring Boot project

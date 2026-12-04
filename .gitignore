@@ -5,6 +5,18 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Local files ###
+*.log
+*.log.*
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+
 ### STS ###
 .apt_generated
 .classpath
