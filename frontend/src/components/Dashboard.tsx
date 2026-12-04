@@ -365,11 +365,13 @@ export function Dashboard({
               </button>
             )}
           </div>
-          <div className="security-note">
-            <strong>Deployment note.</strong> This single-server setup requires
-            a persistent disk and additional security hardening before public
-            deployment. <a href="#limitations">View limitations ↓</a>
-          </div>
+          {tab !== "overview" && (
+            <div className="security-note">
+              <strong>Deployment note.</strong> This single-server setup requires
+              a persistent disk and additional security hardening before public
+              deployment. <a href="#limitations">View limitations ↓</a>
+            </div>
+          )}
           {error && (
             <div className="alert error" role="alert">
               {error}
@@ -470,28 +472,30 @@ export function Dashboard({
               demoKey={demo?.rawKey || ""}
             />
           )}
-          <section id="limitations" className="limitations">
-            <div>
-              <span className="section-index">!</span>
-              <strong>Implementation notes</strong>
-            </div>
-            <p>
-              Events are recorded per policy, not necessarily per request. The
-              playground does not forward requests to the configured target; use
-              the separate proxy gateway for public upstreams. Leaky bucket
-              drops excess requests rather than queuing them. Authentication
-              tokens are stored in browser local storage until sign-out or
-              expiry. File-backed storage and enforcement are intended for a
-              single backend instance. Behind a proxy, IP-based policies use the
-              proxy's address unless trusted client-IP handling is configured.
-            </p>
-          </section>
+          {tab !== "overview" && (
+            <section id="limitations" className="limitations">
+              <div>
+                <span className="section-index">!</span>
+                <strong>Implementation notes</strong>
+              </div>
+              <p>
+                Events are recorded per policy, not necessarily per request. The
+                playground does not forward requests to the configured target; use
+                the separate proxy gateway for public upstreams. Leaky bucket
+                drops excess requests rather than queuing them. Authentication
+                tokens are stored in browser local storage until sign-out or
+                expiry. File-backed storage and enforcement are intended for a
+                single backend instance. Behind a proxy, IP-based policies use the
+                proxy's address unless trusted client-IP handling is configured.
+              </p>
+            </section>
+          )}
           <footer>
             <span>
               THROTTLE <span className="brand-dot">●</span> &nbsp; TRAFFIC
               CONSOLE
             </span>
-            <span>BUILT FOR DEVELOPERS / LOCAL MODE</span>
+            <span>Developed by Eesa Munir</span>
           </footer>
         </main>
       </div>
