@@ -31,8 +31,8 @@ const slides: (Overview | Step)[] = [
     summary:
       "Throttle is an API traffic-control platform that protects services by limiting requests and showing their outcomes. Start in an isolated guest workspace with a configured example API, key and policy, or sign in to a separate account. Test requests, apply optional throttling and temporary IP bans, and forward permitted traffic to a public upstream through the gateway. Accounts and activity are saved on the server; guest workspaces expire after 24 hours.",
     steps: [
-      "Create an application or select Example API.",
-      "Leave Base target URL blank for the built-in test gateway, or use https://jsonplaceholder.typicode.com to test forwarding.",
+      "Create an application or use Example API for testing.",
+      "If creating an application, leave Base target URL blank for the built-in test gateway, or use https://jsonplaceholder.typicode.com to test forwarding.",
       "Add or edit a rate-limit policy for that application.",
       "Generate an API key and copy its secret.",
       "Send a request or burst in the Playground.",

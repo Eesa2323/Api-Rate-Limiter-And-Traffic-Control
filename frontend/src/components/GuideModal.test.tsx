@@ -9,7 +9,8 @@ describe("quick start", () => {
       <GuideModal onClose={() => {}} goTo={() => {}} />,
     );
     expect(html).toContain("Get started");
-    expect(html).toContain("Create an application");
+    expect(html).toContain("Create an application or use Example API for testing.");
+    expect(html).toContain("If creating an application, leave Base target URL blank");
     expect(html).toContain("https://jsonplaceholder.typicode.com");
     expect(html).toContain("rate-limit policy");
     expect(html).toContain("Generate an API key");
