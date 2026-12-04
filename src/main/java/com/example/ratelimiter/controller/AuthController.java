@@ -41,13 +41,15 @@ public class AuthController {
 	}
 
 	@PostMapping("/guest")
-	public ResponseEntity<?> guest(HttpServletRequest request) {
+	public ResponseEntity<?> guest(HttpServletRequest request,
+			@RequestParam(defaultValue = "false") boolean setup) {
 		try {
 			// Limit guest creation by the direct client address; behind a proxy this may be shared.
 			long count = store.createGuestAttempt(request.getRemoteAddr());
 			if (count > 5) return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
 				.body(Map.of("error", "Guest session limit reached; try again later"));
-			return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(authService.guest());
+			return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+				.body(setup ? authService.guestWithWorkspace() : authService.guest());
 		} catch (DataAccessException ex) {
 			log.error("Guest creation failed", ex);
 			return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)

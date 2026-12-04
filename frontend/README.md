@@ -38,6 +38,8 @@ Development console for the existing Spring Boot rate limiter. Sample telemetry 
 
 The app starts in an isolated 24-hour guest workspace. Use **Sign in** or **Sign up** in the top navigation to open a separate account workspace; guest data is not transferred. Each workspace gets its own Example API, key and sliding-window policy (5 requests per minute, with a 15-second IP ban after three rejections). The example key is prefilled in the playground and stored only in this browser tab's session storage; generate a new key if it is lost. Guest accounts and their database data are removed after expiry by the hourly cleanup job, including after a restart. Guest creation is limited to five per client IP per hour. Without trusted proxy configuration, this limit may affect users sharing a proxy.
 
+The console creates a guest and its example workspace in one request. Deploy the backend before the frontend when updating an existing installation. A stopped backend still needs time to start before it can answer.
+
 The database is stored in `data/rate-limiter.mv.db` relative to the backend's working directory. Accounts, applications, analytics and unexpired rate limits and bans survive a normal restart. Start the backend from the same directory each time. Back up the database safely with the backend stopped. Data previously stored in the in-memory database cannot be recovered after that process has stopped. Raw API key secrets are not recoverable from the database.
 
 The example uses the built-in protected echo rather than an upstream URL. Real analytics start empty; the dashboard also shows a separate, clearly labelled sample that is not stored or included in real totals. To test a public upstream, configure your own target as described below.

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Auth } from "./components/Auth";
 import { Dashboard } from "./components/Dashboard";
@@ -80,7 +80,9 @@ function App() {
   );
   const [setupError, setSetupError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const initialGuestDemo = useRef<Demo | null>(null);
   const setToken = (value: string) => {
+    initialGuestDemo.current = null;
     sessionStorage.removeItem(DEMO_KEY);
     setDemo(null);
     setSetupState("loading");
@@ -111,13 +113,23 @@ function App() {
     let active = true;
     setGuestError("");
     startGuestSession()
-      .then((value) => {
+      .then(({ auth, demo: workspace }) => {
+        const value = auth.token;
         const current = localStorage.getItem(STORAGE_KEY);
         // Keep a session that was saved while the guest request was in flight.
         if (!current) localStorage.setItem(STORAGE_KEY, value);
-        if (active && (!current || current === value)) {
-          setSetupState("loading");
-          setTokenState(value);
+        if (!current || current === value) {
+          const example = {
+            token: value,
+            applicationId: workspace.applicationId,
+            rawKey: workspace.rawKey,
+          };
+          sessionStorage.setItem(DEMO_KEY, JSON.stringify(example));
+          if (active) {
+            initialGuestDemo.current = example;
+            setSetupState("loading");
+            setTokenState(value);
+          }
         }
       })
       .catch((error: unknown) => {
@@ -136,7 +148,8 @@ function App() {
     if (!token) return;
     let active = true;
     setSetupState("loading");
-    setupDemo(token)
+    const prepared = initialGuestDemo.current;
+    (prepared?.token === token ? Promise.resolve(prepared) : setupDemo(token))
       .then((value) => {
         if (active) {
           setDemo(value);

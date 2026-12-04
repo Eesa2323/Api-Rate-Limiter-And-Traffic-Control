@@ -19,11 +19,14 @@ public class AuthService {
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final JwtTokenProvider jwtTokenProvider;
+	private final DemoWorkspaceService demoWorkspaceService;
 
-	public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider) {
+	public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider,
+			DemoWorkspaceService demoWorkspaceService) {
 		this.userRepository = userRepository;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtTokenProvider = jwtTokenProvider;
+		this.demoWorkspaceService = demoWorkspaceService;
 	}
 
 	public AuthResponse register(AuthRequest request) {
@@ -64,11 +67,27 @@ public class AuthService {
 
 	@Transactional
 	public AuthResponse guest() {
+		return guestToken(createGuest());
+	}
+
+	public record GuestWorkspace(AuthResponse auth, DemoWorkspaceService.Setup demo) {}
+
+	@Transactional
+	public GuestWorkspace guestWithWorkspace() {
+		User user = createGuest();
+		return new GuestWorkspace(guestToken(user), demoWorkspaceService.setup(user.getId()));
+	}
+
+	private User createGuest() {
 		User user = new User();
 		user.setEmail("guest-" + UUID.randomUUID() + "@guest.invalid");
-		user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+		// Guests cannot log in with a password; this is deliberately not a valid bcrypt hash.
+		user.setPasswordHash("!guest");
 		user.setGuestExpiresAt(LocalDateTime.now().plusHours(24));
-		User saved = userRepository.save(user);
-		return new AuthResponse(jwtTokenProvider.generateToken(saved.getEmail(), saved.getId(), 86400000L, true), "Bearer", 86400000L);
+		return userRepository.save(user);
+	}
+
+	private AuthResponse guestToken(User user) {
+		return new AuthResponse(jwtTokenProvider.generateToken(user.getEmail(), user.getId(), 86400000L, true), "Bearer", 86400000L);
 	}
 }

@@ -18,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.example.ratelimiter.repository.UserRepository;
 import com.example.ratelimiter.security.JwtTokenProvider;
 import com.example.ratelimiter.service.GuestCleanupService;
+import com.example.ratelimiter.service.AuthService;
+import com.example.ratelimiter.dto.AuthRequest;
 import java.time.LocalDateTime;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -27,6 +29,7 @@ class IpBanFlowTest extends TestSecurityProperties {
 	@Autowired private UserRepository users;
 	@Autowired private JwtTokenProvider tokens;
 	@Autowired private GuestCleanupService cleanup;
+	@Autowired private AuthService auth;
 
 	private HttpResponse<String> send(String path, String method, String body, String token, String key) throws Exception {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
@@ -45,16 +48,15 @@ class IpBanFlowTest extends TestSecurityProperties {
 
 	@Test
 	void guestWorkspaceIsIsolatedPreconfiguredAndExpires() throws Exception {
-		HttpResponse<String> guest = send("/api/auth/guest", "POST", null, null, null);
+		HttpResponse<String> guest = send("/api/auth/guest?setup=true", "POST", null, null, null);
 		assertEquals(200, guest.statusCode(), guest.body());
+		assertTrue(guest.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
 		String token = field(guest.body(), "token");
 		assertTrue(new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]), StandardCharsets.UTF_8)
 			.contains("\"guest\":true"));
-		HttpResponse<String> setup = send("/api/demo/setup", "POST", null, token, null);
-		assertEquals(200, setup.statusCode(), setup.body());
-		assertTrue(setup.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
-		String appId = field(setup.body(), "applicationId");
-		String key = field(setup.body(), "rawKey");
+		assertTrue(guest.body().contains("\"created\":true"));
+		String appId = field(guest.body(), "applicationId");
+		String key = field(guest.body(), "rawKey");
 		assertTrue(send("/api/demo/setup", "POST", null, token, null).body().contains("\"created\":false"));
 		assertTrue(send("/api/applications", "GET", null, token, null).body().contains("Example API"));
 		assertTrue(send("/api/applications/" + appId + "/policies", "GET", null, token, null).body().contains("\"enableIpBlocking\":true"));
@@ -71,6 +73,7 @@ class IpBanFlowTest extends TestSecurityProperties {
 		assertFalse(send("/api/applications", "GET", null, other, null).body().contains("\"id\":" + appId + ","));
 		assertFalse(send("/api/analytics/recent", "GET", null, other, null).body().contains("IP_BLOCKED"));
 		var user = users.findById(tokens.getUserIdFromToken(token)).orElseThrow();
+		assertThrows(IllegalStateException.class, () -> auth.login(new AuthRequest(user.getEmail(), "password123")));
 		user.setGuestExpiresAt(LocalDateTime.now().minusMinutes(1));
 		users.saveAndFlush(user);
 		assertFalse(send("/api/applications", "GET", null, token, null).statusCode() == 200);
