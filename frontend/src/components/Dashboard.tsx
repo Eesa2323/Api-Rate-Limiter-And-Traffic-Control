@@ -414,7 +414,6 @@ export function Dashboard({
               loading={loading}
               telemetry={telemetry}
               selectTab={selectTab}
-              allowSample={guest && !!demo && selected === demo.applicationId}
             />
           )}
           {tab === "applications" && (

@@ -1,6 +1,5 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { Telemetry, summarize, formatDate } from "../api";
-import { sampleTelemetry } from "../sample";
 import { RequestGuard } from "../requestGuard";
 
 export function ActivityPanel({
@@ -12,7 +11,6 @@ export function ActivityPanel({
   loading,
   telemetry,
   selectTab,
-  allowSample = false,
 }: {
   tab: "overview" | "telemetry";
   since: number;
@@ -22,25 +20,11 @@ export function ActivityPanel({
   loading: boolean;
   telemetry: Telemetry[] | null;
   selectTab: (tab: "telemetry") => void;
-  allowSample?: boolean;
 }) {
-  // Sample rows replace only an empty result and vanish once real events exist.
-  const showSample =
-    allowSample && !loading && telemetry !== null && telemetry.length === 0;
-  const sample = useMemo(
-    () => (showSample ? sampleTelemetry() : []),
-    [showSample],
-  );
-  const rows = showSample ? sample : (telemetry ?? []);
+  const rows = telemetry ?? [];
   const stats = summarize(rows);
   return (
     <>
-      {showSample && (
-        <div className="sample-banner" role="note">
-          <strong>SAMPLE DATA</strong> — example traffic for the demo API. Send
-          a request through the gateway to see your own activity.
-        </div>
-      )}
       <div className="section-bar">
         <div>
           <span className="section-index">01</span>
@@ -98,11 +82,7 @@ export function ActivityPanel({
             <h2>Traffic outcomes</h2>
           </div>
           <span className="badge neutral">
-            {telemetry === null
-              ? "DATA UNAVAILABLE"
-              : showSample
-                ? "SAMPLE DATA"
-                : "LIVE DATA"}
+            {telemetry === null ? "DATA UNAVAILABLE" : "LIVE DATA"}
           </span>
         </div>
         <p className="muted">
@@ -164,9 +144,7 @@ export function ActivityPanel({
           <span className="muted">
             {telemetry === null
               ? "Data unavailable"
-              : showSample
-                ? `${rows.length} sample events`
-                : `${telemetry.length} events`}
+              : `${telemetry.length} events`}
           </span>
         </div>
         <div className="table-wrap">
@@ -183,10 +161,7 @@ export function ActivityPanel({
               {rows
                 .slice(0, tab === "overview" ? 8 : 100)
                 .map((row, i) => (
-                  <tr
-                    key={`${row.id}-${i}`}
-                    className={showSample ? "sample-row" : undefined}
-                  >
+                  <tr key={`${row.id}-${i}`}>
                     <td className="mono">{formatDate(row.createdAt)}</td>
                     <td className="mono">{row.endpoint || "—"}</td>
                     <td>
@@ -209,8 +184,7 @@ export function ActivityPanel({
               : "Telemetry unavailable. Refresh to try again."}
           </p>
         ) : (
-          !telemetry.length &&
-          !showSample && <p className="empty">No events to display.</p>
+          !telemetry.length && <p className="empty">No events to display.</p>
         )}
         {tab === "overview" && telemetry !== null && telemetry.length > 8 && (
           <button
@@ -221,55 +195,6 @@ export function ActivityPanel({
           </button>
         )}
       </section>
-      {!showSample && (
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <div className="eyebrow">EXAMPLE API</div>
-            <h2>Sample telemetry</h2>
-          </div>
-          <span className="badge neutral">SAMPLE · NOT LIVE</span>
-        </div>
-        <p className="muted">
-          Illustrative events only. These are not stored, do not use quota, and
-          are not included in your recorded activity above.
-        </p>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ENDPOINT</th>
-                <th>EXAMPLE OUTCOME</th>
-                <th>WHAT HAPPENED</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="mono">/weather</td>
-                <td>
-                  <span className="badge good">ALLOWED</span>
-                </td>
-                <td>Request was within the limit.</td>
-              </tr>
-              <tr>
-                <td className="mono">/weather</td>
-                <td>
-                  <span className="badge warn">RATE LIMITED</span>
-                </td>
-                <td>Request exceeded the limit.</td>
-              </tr>
-              <tr>
-                <td className="mono">/weather</td>
-                <td>
-                  <span className="badge warn">IP BLOCKED</span>
-                </td>
-                <td>Repeated violations triggered a temporary ban.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-      )}
     </>
   );
 }
