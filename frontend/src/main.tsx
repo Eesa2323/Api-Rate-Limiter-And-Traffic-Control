@@ -208,7 +208,7 @@ function App() {
   ) : (
     <main className="auth-page">
       <section className="auth-card">
-        <h1>Starting your guest workspace</h1>
+        <h1>Preparing your workspace</h1>
         {guestError ? (
           <>
             <div className="alert error" role="alert">
@@ -220,19 +220,19 @@ function App() {
             >
               Retry guest access
             </button>
+            <p>
+              <button className="link" onClick={() => setScreen("login")}>
+                Sign in
+              </button>
+              {" · "}
+              <button className="link" onClick={() => setScreen("register")}>
+                Sign up
+              </button>
+            </p>
           </>
         ) : (
-          <p>Preparing your workspace…</p>
+          <p>Setting up your example application…</p>
         )}
-        <p>
-          <button className="link" onClick={() => setScreen("login")}>
-            Sign in
-          </button>
-          {" · "}
-          <button className="link" onClick={() => setScreen("register")}>
-            Sign up
-          </button>
-        </p>
       </section>
     </main>
   );
