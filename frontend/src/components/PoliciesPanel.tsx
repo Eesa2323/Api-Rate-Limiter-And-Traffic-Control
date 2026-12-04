@@ -285,8 +285,8 @@ export function PoliciesPanel({
         <div className="eyebrow">TEMPORARY IP BLOCKS</div>
         <h2>Manage an IP address</h2>
         <p className="muted">
-          Blocks apply to this application only. Enter the direct client IP;
-          proxy addresses may be shared.
+          Blocks apply to this application only. Enter the client IP; without
+          trusted proxy configuration, proxy addresses may be shared.
         </p>
         <form
           className="form-stack"
