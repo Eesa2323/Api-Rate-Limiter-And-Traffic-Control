@@ -213,7 +213,10 @@ function App() {
               </button>
             </>
           ) : (
-            <p>Setting up your example application…</p>
+            <>
+              <div className="spinner" role="status" aria-label="Loading" />
+              <p>Setting up your example application…</p>
+            </>
           )}
         </section>
       </main>
@@ -244,7 +247,10 @@ function App() {
             </p>
           </>
         ) : (
-          <p>Setting up your example application…</p>
+          <>
+            <div className="spinner" role="status" aria-label="Loading" />
+            <p>Setting up your example application…</p>
+          </>
         )}
       </section>
     </main>
