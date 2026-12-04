@@ -10,10 +10,12 @@ describe("quick start", () => {
     );
     expect(html).toContain("Get started");
     expect(html).toContain("Create an application");
+    expect(html).toContain("https://jsonplaceholder.typicode.com");
     expect(html).toContain("rate-limit policy");
     expect(html).toContain("Generate an API key");
     expect(html).toContain("Playground");
     expect(html).toContain("Your Example API");
+    expect(html).toContain("use Create application to make your own");
     expect(html).toContain("five requests per minute");
     const stepsEnd = html.indexOf("</ol>");
     const button = html.indexOf("Start the tour");

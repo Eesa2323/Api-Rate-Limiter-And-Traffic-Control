@@ -123,8 +123,11 @@ export function ApplicationsPanel({
               placeholder="https://api.example.com"
             />
             <small>
-              Forwarding supports public HTTP(S) hostnames resolving to public
-              IPv4 addresses; localhost and private targets are blocked.
+              Optional: leave blank for the built-in test gateway, or use
+              https://jsonplaceholder.typicode.com to test forwarding (for
+              example, /posts/1). Forwarding requires a public HTTP(S) hostname
+              resolving to a public IPv4 address; localhost and private targets
+              are blocked.
             </small>
           </label>
           <button className="primary" disabled={busy}>

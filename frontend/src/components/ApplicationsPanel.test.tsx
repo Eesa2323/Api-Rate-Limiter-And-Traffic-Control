@@ -28,5 +28,7 @@ describe("application targets", () => {
     expect(html).toContain("https://console.example.com");
     expect(html).toContain("/api/gateway/demo");
     expect(html).toContain("X-API-Key");
+    expect(html).toContain("https://jsonplaceholder.typicode.com");
+    expect(html).toContain("leave blank");
   });
 });

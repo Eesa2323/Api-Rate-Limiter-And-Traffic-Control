@@ -74,6 +74,8 @@ Open the local URL printed by Vite. To use a different backend port, set `$env:V
 
 The example secret is kept in the current browser tab's session storage. If it is lost, generate a new key and revoke the old one.
 
+You can also create your own application. Leave its base target URL blank to use the built-in test gateway, or set it to `https://jsonplaceholder.typicode.com` to try forwarding a request to `/posts/1`. The Playground simulates checks and does not forward requests.
+
 ## Gateway examples
 
 Create a key in the dashboard and copy its secret. With the backend on port `8081`, test the protected echo:

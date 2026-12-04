@@ -32,6 +32,7 @@ const slides: (Overview | Step)[] = [
       "Throttle is an API traffic-control platform that protects services by limiting requests and showing their outcomes. Start in an isolated guest workspace with a configured example API, key and policy, or sign in to a separate account. Test requests, apply optional throttling and temporary IP bans, and forward permitted traffic to a public upstream through the gateway. Accounts and activity are saved on the server; guest workspaces expire after 24 hours.",
     steps: [
       "Create an application or select Example API.",
+      "Leave Base target URL blank for the built-in test gateway, or use https://jsonplaceholder.typicode.com to test forwarding.",
       "Add or edit a rate-limit policy for that application.",
       "Generate an API key and copy its secret.",
       "Send a request or burst in the Playground.",
@@ -39,7 +40,7 @@ const slides: (Overview | Step)[] = [
       "For real traffic, send requests through the gateway to your public upstream.",
     ],
     example:
-      "Example API is your own ready-to-test application with an example key and a sliding-window policy: five requests per minute, followed by a 15-second IP ban after three rejections. Its built-in test gateway works without an upstream URL; the key is prefilled in this browser tab when available. Sample telemetry is labelled separately from real activity.",
+      "Example API is your own ready-to-test application with an example key and a sliding-window policy: five requests per minute, followed by a 15-second IP ban after three rejections. Alternatively, open Applications and use Create application to make your own. The built-in test gateway works without an upstream URL; the example key is prefilled in this browser tab when available. Sample telemetry is labelled separately from real activity.",
     features: [
       {
         name: "Applications",
@@ -55,7 +56,7 @@ const slides: (Overview | Step)[] = [
       },
       {
         name: "Playground",
-        text: "Send single requests or bursts to test checks with your example key.",
+        text: "Send single requests or bursts to test checks with an example key or a key for your own application.",
       },
       {
         name: "Gateway & forwarding",
@@ -75,11 +76,28 @@ const slides: (Overview | Step)[] = [
   },
   {
     kind: "step",
-    title: "Step 1 of 5 — Explore the example application",
+    title: "Step 1 of 7 — Choose or create an application",
+    goal: "Use the ready-made Example API or create an application of your own.",
+    doThis: [
+      "Open Applications and select Example API, or fill in the New application form and click Create application.",
+      "For your own application, enter a name and an optional description.",
+      "Leave Base target URL blank to test rate limits and the built-in gateway without forwarding.",
+      "To test forwarding, use https://jsonplaceholder.typicode.com as the Base target URL; /posts/1 is an example path.",
+      "After creating your application, add a policy and generate an API key in the next steps.",
+    ],
+    expect:
+      "The selected or newly created application appears in your Applications list.",
+    note: "The test URL is a third-party public API. The Playground only simulates rate-limit checks; use the proxy gateway to forward requests.",
+    tab: "applications",
+    cta: "Go to Applications",
+  },
+  {
+    kind: "step",
+    title: "Step 2 of 7 — Explore the example application",
     goal: "Your workspace starts with its own Example API, key and policy; it is not shared with other users. The built-in test gateway base URL appears on its application card.",
     doThis: [
       "Click “Applications” in the left-hand menu.",
-      "Find Example API in your list. You can edit it or create another application.",
+      "Find Example API in your list. You can edit it or use the New application form and Create application button to make your own.",
       "The built-in test gateway base URL ends in /api/gateway/demo. Add /weather and send your key in X-API-Key to test it.",
       "For real forwarding, edit the application and set a public HTTP(S) upstream target URL.",
       "Guest workspaces expire after 24 hours; their data is temporary. Accounts and guests each have separate examples.",
@@ -91,28 +109,27 @@ const slides: (Overview | Step)[] = [
   },
   {
     kind: "step",
-    title: "Step 2 of 5 — Add a rate limit policy",
+    title: "Step 3 of 7 — Add a rate limit policy",
     goal: "Write the rule that decides how many requests are allowed.",
     doThis: [
       "Click “Policies” in the left-hand menu.",
       "At the top, choose your application from the dropdown.",
-      "Select Example API. Its existing sliding-window policy permits 5 requests per 60 seconds per API key.",
-      "After three rejected requests in that window, it temporarily blocks your client IP for 15 seconds.",
-      "You can edit these settings or create additional policies.",
+      "For Example API, the existing sliding-window policy permits 5 requests per 60 seconds per API key. After three rejected requests, it blocks the client IP for 15 seconds.",
+      "Alternatively, choose your own application, created with Create application, and add a policy. You can also edit the example policy or add more policies.",
     ],
-    expect: "The example policy appears in the list and can be edited.",
+    expect: "The policies for your selected application appear in the list and can be edited.",
     note: "Bans apply to the entire application. You can check or unblock an IP in Policies. Without trusted proxy configuration, the client IP may be a proxy address shared by many users.",
     tab: "policies",
     cta: "Go to Policies",
   },
   {
     kind: "step",
-    title: "Step 3 of 5 — Generate an API key",
+    title: "Step 4 of 7 — Generate an API key",
     goal: "Create a credential that identifies a caller of your application.",
     doThis: [
       "Click “API keys” in the left-hand menu.",
       "Choose your application from the dropdown.",
-      "Example API has a key already; its secret is prefilled in the playground for this browser tab.",
+      "Example API has a key already; its secret is prefilled in the Playground for this browser tab. For your own application, created with Create application, generate a key.",
       "To test with curl or another device, generate a new key and copy its secret immediately.",
     ],
     expect:
@@ -123,13 +140,13 @@ const slides: (Overview | Step)[] = [
   },
   {
     kind: "step",
-    title: "Step 4 of 5 — Test in the Playground",
+    title: "Step 5 of 7 — Test in the Playground",
     goal: "Send pretend requests and see how the limiter responds.",
     doThis: [
       "Click “Playground” in the left-hand menu.",
-      "The example key is prefilled if it is still available in this tab. Otherwise generate and paste a new key.",
+      "The example key is prefilled if it is still available in this tab. Alternatively, create your own application with Create application and paste a key generated for it.",
       "Choose GET and enter /weather as the endpoint.",
-      "Set Request count to 8 to see 5 allowed requests, 2 rate-limit rejections and a temporary IP block.",
+      "With the example policy, set Request count to 8 to try five allowed requests, two rate-limit rejections and a temporary IP block. Your own policy may produce different results.",
       "Click “Send requests”, then look at the Result panel on the right.",
     ],
     expect:
@@ -140,13 +157,13 @@ const slides: (Overview | Step)[] = [
   },
   {
     kind: "step",
-    title: "Test upstream forwarding",
-    goal: "Send an allowed request through the gateway to your own public API.",
+    title: "Step 6 of 7 — Test upstream forwarding",
+    goal: "Send an allowed request through the gateway to a public API.",
     doThis: [
-      "In Applications, edit your application and set Base target URL to your public API's HTTP(S) URL, for example https://api.example.com/v1. Save it.",
+      "In Applications, edit Example API or create your own using Create application. Set Base target URL to https://jsonplaceholder.typicode.com and save it.",
       "Create a policy and generate an API key for that application, as explained in the previous slides.",
-      'With the backend running on port 8081, send: curl.exe -i -H "X-API-Key: YOUR_KEY" "http://localhost:8081/api/gateway/proxy/weather?units=metric"',
-      "The gateway checks the key, IP ban and policies before forwarding an allowed request to https://api.example.com/v1/weather?units=metric.",
+      'Send: curl.exe -i -H "X-API-Key: YOUR_KEY" "YOUR_CONSOLE_URL/api/gateway/proxy/posts/1". Replace YOUR_CONSOLE_URL with your Vercel site URL, or http://localhost:8081 when running locally.',
+      "The gateway checks the key, IP ban and policies before forwarding an allowed request to https://jsonplaceholder.typicode.com/posts/1.",
       "Check the response status and rate-limit headers, then open Telemetry and click Refresh to see the recorded checks.",
     ],
     expect:
@@ -157,7 +174,7 @@ const slides: (Overview | Step)[] = [
   },
   {
     kind: "step",
-    title: "Step 5 of 5 — Check telemetry",
+    title: "Step 7 of 7 — Check telemetry",
     goal: "Look back at what the limiter recorded.",
     doThis: [
       "Click “Telemetry” (or “Overview” for a summary).",
