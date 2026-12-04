@@ -143,6 +143,10 @@ export function PoliciesPanel({
       <section className="panel form-panel">
         <div className="eyebrow">POLICY EDITOR</div>
         <h2>{editingPolicy ? "Update policy" : "New policy"}</h2>
+        <p className="policy-target">
+          {editingPolicy ? "Editing a policy for" : "Creating a policy for"}{" "}
+          <strong>{app?.name ?? "no application selected"}</strong>
+        </p>
         <p className="muted">
           The playground uses these limits. Bucket policies allow bursts up to
           the limit and refill at the configured rate.
@@ -268,7 +272,8 @@ export function PoliciesPanel({
             </small>
           </label>
           <button className="primary" disabled={!selected || busy}>
-            {editingPolicy ? "Save changes" : "Create policy"} <span>→</span>
+            {editingPolicy ? "Save changes" : "Create policy"}
+            {app ? ` for ${app.name}` : ""} <span>→</span>
           </button>
           {editingPolicy && (
             <button

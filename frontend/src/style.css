@@ -246,19 +246,6 @@ a {
   font-weight: 700;
   border-radius: 3px;
 }
-.security-note {
-  border: 1px solid #e8d8ae;
-  background: #fff9e9;
-  padding: 12px 15px;
-  color: #66572e;
-  font-size: 12px;
-  margin-bottom: 25px;
-}
-.security-note a {
-  margin-left: 5px;
-  color: #66572e;
-  font-weight: 700;
-}
 .alert {
   font-size: 13px;
   padding: 12px 14px;
@@ -676,6 +663,25 @@ footer {
 }
 .auth-card .alert {
   margin-top: 20px;
+}
+.sample-banner {
+  border: 1px dashed #b9c8c1;
+  background: #f1f6f3;
+  padding: 12px 15px;
+  color: #4a5f57;
+  font-size: 12px;
+  margin-bottom: 25px;
+}
+.policy-target {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  background: #eef6f2;
+  border-left: 3px solid #3caf83;
+  font-size: 13px;
+}
+.sample-row {
+  opacity: 0.6;
+  font-style: italic;
 }
 .spinner {
   width: 32px;

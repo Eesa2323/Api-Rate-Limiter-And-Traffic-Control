@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Telemetry, summarize, formatDate } from "../api";
+import { sampleTelemetry } from "../sample";
 import { RequestGuard } from "../requestGuard";
 
 export function ActivityPanel({
@@ -11,6 +12,7 @@ export function ActivityPanel({
   loading,
   telemetry,
   selectTab,
+  allowSample = false,
 }: {
   tab: "overview" | "telemetry";
   since: number;
@@ -20,10 +22,25 @@ export function ActivityPanel({
   loading: boolean;
   telemetry: Telemetry[] | null;
   selectTab: (tab: "telemetry") => void;
+  allowSample?: boolean;
 }) {
-  const stats = summarize(telemetry ?? []);
+  // Sample rows replace only an empty result and vanish once real events exist.
+  const showSample =
+    allowSample && !loading && telemetry !== null && telemetry.length === 0;
+  const sample = useMemo(
+    () => (showSample ? sampleTelemetry() : []),
+    [showSample],
+  );
+  const rows = showSample ? sample : (telemetry ?? []);
+  const stats = summarize(rows);
   return (
     <>
+      {showSample && (
+        <div className="sample-banner" role="note">
+          <strong>SAMPLE DATA</strong> — example traffic for the demo API. Send
+          a request through the gateway to see your own activity.
+        </div>
+      )}
       <div className="section-bar">
         <div>
           <span className="section-index">01</span>
@@ -81,7 +98,11 @@ export function ActivityPanel({
             <h2>Traffic outcomes</h2>
           </div>
           <span className="badge neutral">
-            {telemetry === null ? "DATA UNAVAILABLE" : "LIVE DATA"}
+            {telemetry === null
+              ? "DATA UNAVAILABLE"
+              : showSample
+                ? "SAMPLE DATA"
+                : "LIVE DATA"}
           </span>
         </div>
         <p className="muted">
@@ -143,7 +164,9 @@ export function ActivityPanel({
           <span className="muted">
             {telemetry === null
               ? "Data unavailable"
-              : `${telemetry.length} events`}
+              : showSample
+                ? `${rows.length} sample events`
+                : `${telemetry.length} events`}
           </span>
         </div>
         <div className="table-wrap">
@@ -157,10 +180,13 @@ export function ActivityPanel({
               </tr>
             </thead>
             <tbody>
-              {(telemetry ?? [])
+              {rows
                 .slice(0, tab === "overview" ? 8 : 100)
                 .map((row, i) => (
-                  <tr key={`${row.id}-${i}`}>
+                  <tr
+                    key={`${row.id}-${i}`}
+                    className={showSample ? "sample-row" : undefined}
+                  >
                     <td className="mono">{formatDate(row.createdAt)}</td>
                     <td className="mono">{row.endpoint || "—"}</td>
                     <td>
@@ -183,7 +209,8 @@ export function ActivityPanel({
               : "Telemetry unavailable. Refresh to try again."}
           </p>
         ) : (
-          !telemetry.length && <p className="empty">No events to display.</p>
+          !telemetry.length &&
+          !showSample && <p className="empty">No events to display.</p>
         )}
         {tab === "overview" && telemetry !== null && telemetry.length > 8 && (
           <button
@@ -194,6 +221,7 @@ export function ActivityPanel({
           </button>
         )}
       </section>
+      {!showSample && (
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -241,6 +269,7 @@ export function ActivityPanel({
           </table>
         </div>
       </section>
+      )}
     </>
   );
 }

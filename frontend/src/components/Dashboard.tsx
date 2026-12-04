@@ -365,13 +365,6 @@ export function Dashboard({
               </button>
             )}
           </div>
-          {tab !== "overview" && (
-            <div className="security-note">
-              <strong>Deployment note.</strong> This single-server setup requires
-              a persistent disk and additional security hardening before public
-              deployment. <a href="#limitations">View limitations ↓</a>
-            </div>
-          )}
           {error && (
             <div className="alert error" role="alert">
               {error}
@@ -421,6 +414,7 @@ export function Dashboard({
               loading={loading}
               telemetry={telemetry}
               selectTab={selectTab}
+              allowSample={guest && !!demo && selected === demo.applicationId}
             />
           )}
           {tab === "applications" && (
