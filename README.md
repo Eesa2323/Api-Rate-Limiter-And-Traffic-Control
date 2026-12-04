@@ -1,574 +1,164 @@
-# Rate Limiter Java - API Rate Limiting & Traffic Management Platform
+# API Rate Limiter and Traffic Management
 
-> **Development prototype:** This README contains older, unverified claims and API examples. See the [frontend README](frontend/README.md) for current setup and limitations. The app now uses file-backed H2 and does not require Redis or Docker. Run only one backend instance per database; rate limiting is not distributed. The app is not production-ready.
+A Spring Boot and React API traffic-management platform for configuring rate limits, testing requests and inspecting recorded traffic. Applications can use API keys, throttling, temporary IP bans and a basic gateway that forwards allowed requests to a public upstream.
 
-A comprehensive Spring Boot application for managing API rate limiting, traffic control, and analytics. Features multiple rate-limiting algorithms, JWT authentication, and a REST API for policy management.
+> **Development prototype:** This application is not production-ready. Rate-limit enforcement is synchronized within one backend process only. See [Deployment and security](#deployment-and-security) before exposing it to users.
 
-## 🚀 Features
+## Features
 
-### Authentication & Security
-- **JWT-based Authentication**: Secure token generation and validation
-- **User Registration & Login**: Create user accounts and authenticate
-- **Password Encryption**: BCrypt hashing for password security
-- **CORS Support**: Cross-origin access is denied by default and can be allowlisted
-- **Stateless Session Management**: JWT tokens for scalable authentication
+- **Workspaces:** Register and sign in, or start in an isolated guest workspace that expires after 24 hours.
+- **Applications and API keys:** Organize services, create and revoke keys, and copy new key secrets when they are shown.
+- **Rate-limit policies:** Choose token bucket, leaky bucket or sliding window; set a limit and window; and scope quota by API key, IP address, endpoint or application.
+- **Traffic controls:** Filter policies by exact path or path prefix, optionally wait for capacity, or temporarily ban an IP after repeated rejections. Owners can also manage bans manually.
+- **Gateway:** Send requests to a protected built-in echo or forward allowed requests to a configured public HTTP(S) upstream.
+- **Telemetry and playground:** View recorded outcomes, inspect separately labelled sample telemetry, and send a burst of test requests.
+- **Local persistence:** File-backed H2 stores accounts, applications, telemetry and unexpired rate-limit and ban state across normal restarts. Redis and Docker are not required.
 
-### Rate Limiting Algorithms
-- **Token Bucket**: Smooth rate limiting with token replenishment
-- **Leaky Bucket**: FIFO queue-based rate limiting
-- **Sliding Window**: Time-window based request counting
-- **Sliding Window Log**: Precise request timestamp tracking
+## Technology
 
-### API Management
-- **Applications Management**: Create and manage API applications
-- **API Keys**: Generate and manage API keys for applications
-- **Rate Limit Policies**: Define custom rate-limiting policies per API key
-- **Policy Templates**: Pre-configured policies for common use cases
+- Java 17, Spring Boot, Spring Security and Spring Data JPA
+- H2 file database and database-backed rate-limit state
+- React, TypeScript and Vite
+- Maven wrapper, JUnit and Vitest
 
-### Analytics & Monitoring
-- **Request Telemetry**: Track all API requests and rate-limit events
-- **Analytics Endpoints**: Query usage statistics and trends
-- **Real-time Monitoring**: Monitor active policies and enforcement
-
-### Playground
-- **API Testing**: Test rate-limiting algorithms in real-time
-- **Algorithm Comparison**: Compare different rate-limiting strategies
-- **Policy Simulation**: Simulate policies before deployment
-
-## 🛠️ Technology Stack
-
-- **Framework**: Spring Boot 4.2.0
-- **Language**: Java 17
-- **Database**: File-backed H2 (single-server development)
-- **Authentication**: JWT (jjwt 0.12.3)
-- **ORM**: Hibernate / JPA
-- **Build Tool**: Maven 3.10.2
-- **Testing**: JUnit 5, Spring Test
-- **Server**: Apache Tomcat 11
-
-## 📋 Project Structure
-
-```
-src/main/java/com/example/ratelimiter/
-├── entity/                 # JPA Entity classes
-│   ├── User
-│   ├── Application
-│   ├── ApiKey
-│   ├── RateLimitPolicy
-│   └── RequestTelemetry
-├── dto/                    # Data Transfer Objects
-│   ├── AuthRequest/Response
-│   ├── ApplicationDTO
-│   ├── ApiKeyDTO
-│   ├── PolicyDTO
-│   └── TelemetryDTO
-├── repository/             # JPA Repository interfaces
-│   ├── UserRepository
-│   ├── ApplicationRepository
-│   ├── ApiKeyRepository
-│   ├── RateLimitPolicyRepository
-│   └── RequestTelemetryRepository
-├── service/                # Business Logic Layer
-│   ├── AuthService
-│   ├── ApplicationService
-│   ├── ApiKeyService
-│   ├── RateLimitPolicyService
-│   └── RateLimitEnforcementService
-├── service/ratelimit/      # Database-backed checks and IP bans
-│   ├── DatabaseRateLimitStore
-│   └── IpBanService
-├── controller/             # REST Endpoints
-│   ├── AuthController
-│   ├── ApplicationController
-│   ├── ApiKeyController
-│   ├── PolicyController
-│   ├── AnalyticsController
-│   └── PlaygroundController
-├── security/               # Security Configuration
-│   ├── JwtTokenProvider
-│   ├── JwtAuthenticationFilter
-│   └── CustomUserDetails
-├── config/                 # Application Configuration
-│   ├── SecurityConfig
-│   └── CorsConfig
-└── util/                   # Utility Classes
-    └── RateLimitingUtil
-
-src/main/resources/
-├── application.properties  # Application configuration
-└── db/migration/           # Database migrations (optional)
-
-docker-compose.yml         # Optional backend container and data volume
-Dockerfile                 # Application containerization
-```
-
-## 🚦 Getting Started
+## Getting started
 
 ### Prerequisites
-- Java 17 or higher
-- Maven 3.6+
-- Node.js and npm for the frontend
 
-### Installation
+- Java 17
+- Node.js and npm
+- Internet access for the Maven wrapper and npm dependencies on first setup
 
-1. **Clone the repository**
-   ```bash
-   cd rate-limiter-java
-   ```
+The following commands use PowerShell on Windows and start from the project root.
 
-2. **Build the project**
-   ```bash
-   ./mvnw clean package -DskipTests
-   ```
+### 1. Configure the signing secret
 
-3. **Run the application**
-   Set `APP_JWT_SECRET` first; see the [frontend README](frontend/README.md) for key generation, persistent storage, CORS and deployment limitations.
-   ```bash
-   java -jar target/rate-limiter-0.0.1-SNAPSHOT.jar
-   ```
+The backend requires `APP_JWT_SECRET` to be a Base64-encoded random key of at least 64 bytes:
 
-   The application will start on `http://localhost:8080`
-
-### Docker Setup
-
-Docker is optional. To run the backend in Docker Compose:
-
-```bash
-docker-compose up -d
+```powershell
+$bytes = New-Object byte[] 64
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+$env:APP_JWT_SECRET = [Convert]::ToBase64String($bytes)
 ```
 
-This starts the Spring Boot backend at http://localhost:8080 with a persistent Docker volume. The frontend is started separately.
+This sets the secret only in the current terminal. Store it securely outside the repository and reuse it across restarts if existing tokens must remain valid. Changing the secret invalidates existing tokens; never commit it.
 
-## 📡 API Endpoints
+### 2. Start the backend
 
-### Authentication
+In the same terminal:
 
-#### Register User
-```bash
-POST /api/auth/register
-Content-Type: application/json
-
-{
-  "email": "user@example.com",
-  "password": "securePassword123"
-}
-
-Response (201):
-{
-  "token": "eyJhbGc...",
-  "type": "Bearer",
-  "expiresIn": 86400000
-}
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"
 ```
 
-#### Login
-```bash
-POST /api/auth/login
-Content-Type: application/json
+The backend normally defaults to port `8080`. The command above uses `8081` to match the frontend development proxy.
 
-{
-  "email": "user@example.com",
-  "password": "securePassword123"
-}
+### 3. Start the frontend
 
-Response (200):
-{
-  "token": "eyJhbGc...",
-  "type": "Bearer",
-  "expiresIn": 86400000
-}
+In another terminal, from the project root:
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev
 ```
 
-### Applications
+Open the local URL printed by Vite. To use a different backend port, set `$env:VITE_BACKEND_URL = "http://localhost:8080"` in the frontend terminal before starting Vite.
 
-#### Create Application
-```bash
-POST /api/applications
-Authorization: Bearer <token>
-Content-Type: application/json
+### 4. Try the example
 
-{
-  "name": "My API",
-  "description": "My API service"
-}
+1. The dashboard starts in a guest workspace with its own Example API, key and policy.
+2. Open **Playground**, where the example key is prefilled when available, and send requests to `/weather`.
+3. Use a request count of 8 to try the example policy: five requests per minute and a 15-second IP ban after three rejections. Existing traffic or bans can affect the outcome.
+4. Open **Overview** or **Telemetry** to inspect recorded events. Sample telemetry is labelled separately and is not included in real totals.
+5. Use **Sign up** or **Sign in** for a separate account workspace. Guest data is not transferred.
 
-Response (201):
-{
-  "id": 1,
-  "name": "My API",
-  "description": "My API service",
-  "createdAt": "2026-12-02T23:00:00Z"
-}
+The example secret is kept in the current browser tab's session storage. If it is lost, generate a new key and revoke the old one.
+
+## Gateway examples
+
+Create a key in the dashboard and copy its secret. With the backend on port `8081`, test the protected echo:
+
+```powershell
+curl.exe -i -H "X-API-Key: YOUR_KEY" "http://localhost:8081/api/gateway/demo/weather"
 ```
 
-#### Get All Applications
-```bash
-GET /api/applications
-Authorization: Bearer <token>
+The echo checks the key's application policies and returns quota headers. A rejected request returns HTTP 429 with `Retry-After`. The separate `GET /api/demo/weather` endpoint is an **unprotected** sample and does not apply rate limits.
 
-Response (200):
-[
-  {
-    "id": 1,
-    "name": "My API",
-    "description": "My API service",
-    "createdAt": "2026-12-02T23:00:00Z"
-  }
-]
+To forward requests, configure the application's base target URL, for example `https://api.example.com/v1`, then send:
+
+```powershell
+curl.exe -i -H "X-API-Key: YOUR_KEY" "http://localhost:8081/api/gateway/proxy/weather?units=metric"
 ```
 
-### API Keys
+If allowed, the gateway forwards to `https://api.example.com/v1/weather?units=metric`. The playground simulates checks and does not forward traffic. The gateway supports GET, POST, PUT, PATCH and DELETE, with request and response bodies limited to 1 MiB. It forwards only `Accept` and `Content-Type` request headers, does not follow redirects, and does not support upstream authentication, streaming or WebSockets.
 
-#### Generate API Key
-```bash
-POST /api/keys
-Authorization: Bearer <token>
-Content-Type: application/json
+Targets must be public HTTP(S) hostnames resolving to public IPv4 addresses. Local and private addresses, IP literals and IPv6-only targets are not supported. See the [frontend README](frontend/README.md) for more details.
 
-{
-  "applicationId": 1,
-  "name": "Production Key"
-}
+## API overview
 
-Response (201):
-{
-  "id": 1,
-  "key": "sk_live_xxxxxxxxxxxx",
-  "name": "Production Key",
-  "applicationId": 1,
-  "createdAt": "2026-12-02T23:00:00Z",
-  "lastUsed": null
-}
+Management endpoints use a bearer token; playground and gateway checks use `X-API-Key`.
+
+| Purpose | Endpoint |
+| --- | --- |
+| Register, sign in, or create a guest session | `POST /api/auth/register`, `/api/auth/login`, `/api/auth/guest` |
+| Set up the example workspace | `POST /api/demo/setup` |
+| Manage applications | `/api/applications` |
+| Manage an application's keys | `/api/applications/{appId}/keys` |
+| Manage an application's policies | `/api/applications/{appId}/policies` |
+| Check, create or remove an IP ban | `/api/applications/{appId}/ip-ban` |
+| Query recorded events | `GET /api/analytics/recent`, `GET /api/analytics/ip/{ip}` |
+| Simulate a rate-limit check | `POST /api/playground/request` |
+| Protected echo and forwarding | `/api/gateway/demo/**`, `/api/gateway/proxy/**` |
+
+## Storage and deployment
+
+The default database is `data/rate-limiter.mv.db` relative to the backend's working directory. Start from the same directory each time, use persistent writable storage, and back up the database safely with the backend stopped. Guest accounts and their data expire after 24 hours and are removed by an hourly cleanup job. Guest creation is limited to five per direct IP per hour.
+
+Docker is optional. With Docker Compose installed and `APP_JWT_SECRET` set, run `docker compose up --build` from the project root to start the backend on port `8080` with a persistent volume. The frontend runs separately; configure its proxy target accordingly.
+
+## Deployment and security
+
+- This is a **single-instance prototype**, not a distributed limiter. Do not run multiple backend instances against the same database.
+- Use a stable signing secret from a secret manager, HTTPS and a same-origin `/api` reverse proxy. Vite's proxy is for development only.
+- Cross-origin browser access is denied by default. If needed, set `APP_CORS_ALLOWED_ORIGINS` to comma-separated exact origins, such as `https://console.example.com,https://admin.example.com`, without paths, trailing slashes or wildcards. CORS is not authentication.
+- Browser authentication tokens are stored in local storage and are accessible to scripts on the page. New API key secrets are shown once and stored as salted hashes.
+- IP limits and bans use the direct peer address. Behind a proxy, this may be the shared proxy address; trusted client-IP handling requires additional work.
+- Login and registration require additional abuse protection. Review the security and deployment setup before exposing the app to untrusted users.
+- Events are recorded per evaluated policy, not necessarily once per request. Policies run in ascending ID order; earlier policies can consume quota even when a later one rejects.
+- Token and leaky buckets allow an initial burst and refill at the configured rate; the leaky bucket drops excess rather than queuing it. Throttling waits up to the configured delay, subject to a two-second total request deadline and a limit on concurrent waiters.
+
+## Tests
+
+From the project root:
+
+```powershell
+.\mvnw.cmd test
 ```
 
-#### List API Keys
-```bash
-GET /api/keys?applicationId=1
-Authorization: Bearer <token>
+For frontend tests and a production build:
 
-Response (200):
-[
-  {
-    "id": 1,
-    "key": "sk_live_xxxxxxxxxxxx",
-    "name": "Production Key",
-    "applicationId": 1,
-    "createdAt": "2026-12-02T23:00:00Z",
-    "lastUsed": "2026-12-02T23:05:00Z"
-  }
-]
+```powershell
+Set-Location frontend
+npm test
+npm run build
 ```
 
-### Rate Limit Policies
+## Project structure
 
-#### Create Policy
-```bash
-POST /api/policies
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-  "apiKeyId": 1,
-  "name": "Standard Rate Limit",
-  "algorithm": "TOKEN_BUCKET",
-  "maxRequests": 100,
-  "windowDurationSeconds": 60,
-  "enabled": true
-}
-
-Response (201):
-{
-  "id": 1,
-  "apiKeyId": 1,
-  "name": "Standard Rate Limit",
-  "algorithm": "TOKEN_BUCKET",
-  "maxRequests": 100,
-  "windowDurationSeconds": 60,
-  "enabled": true,
-  "createdAt": "2026-12-02T23:00:00Z"
-}
+```text
+src/main/java/com/example/ratelimiter/
+  config/        Security configuration
+  controller/    REST endpoints and gateways
+  dto/           API request and response types
+  entity/        Persistent domain models
+  repository/    Database access
+  security/      JWT authentication
+  service/       Workspace and application services
+  service/ratelimit/  Rate-limit state, bans and forwarding
+src/test/        Backend tests
+frontend/src/    React dashboard, styles and frontend tests
 ```
 
-#### Update Policy
-```bash
-PUT /api/policies/1
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-  "name": "Updated Policy",
-  "maxRequests": 200,
-  "enabled": true
-}
-
-Response (200):
-{
-  "id": 1,
-  "apiKeyId": 1,
-  "name": "Updated Policy",
-  "algorithm": "TOKEN_BUCKET",
-  "maxRequests": 200,
-  "windowDurationSeconds": 60,
-  "enabled": true,
-  "createdAt": "2026-12-02T23:00:00Z"
-}
-```
-
-### Analytics
-
-#### Get Usage Statistics
-```bash
-GET /api/analytics/usage?applicationId=1&startDate=2026-12-01&endDate=2026-12-03
-Authorization: Bearer <token>
-
-Response (200):
-{
-  "applicationId": 1,
-  "totalRequests": 5234,
-  "blockedRequests": 123,
-  "allowedRequests": 5111,
-  "startDate": "2026-12-01",
-  "endDate": "2026-12-03"
-}
-```
-
-#### Get Request Telemetry
-```bash
-GET /api/analytics/telemetry?apiKeyId=1&limit=100
-Authorization: Bearer <token>
-
-Response (200):
-[
-  {
-    "id": 1,
-    "apiKeyId": 1,
-    "policyId": 1,
-    "timestamp": "2026-12-02T23:05:00Z",
-    "requestPath": "/api/users",
-    "requestMethod": "GET",
-    "statusCode": 200,
-    "allowed": true,
-    "tokensConsumed": 1
-  }
-]
-```
-
-### Playground
-
-#### Test Algorithm
-```bash
-POST /api/playground/test
-Content-Type: application/json
-
-{
-  "algorithm": "TOKEN_BUCKET",
-  "maxRequests": 100,
-  "windowDurationSeconds": 60,
-  "simulatedRequests": 150
-}
-
-Response (200):
-{
-  "algorithm": "TOKEN_BUCKET",
-  "totalRequests": 150,
-  "allowedRequests": 100,
-  "blockedRequests": 50,
-  "allowedPercentage": 66.67
-}
-```
-
-## ⚙️ Configuration
-
-### Environment Variables
-
-Create a `.env` file or set these environment variables:
-
-```properties
-# Server
-SERVER_PORT=8080
-SERVER_SERVLET_CONTEXT_PATH=/
-
-# Database
-SPRING_DATASOURCE_URL=jdbc:h2:file:./data/rate-limiter
-SPRING_DATASOURCE_USERNAME=sa
-SPRING_DATASOURCE_PASSWORD=
-
-# JWT
-# Set APP_JWT_SECRET from your secret manager (Base64-encoded 64+ random bytes).
-# Optional: APP_CORS_ALLOWED_ORIGINS=https://console.example.com
-APP_JWT_EXPIRATION=86400000
-
-# Logging
-LOGGING_LEVEL_ROOT=INFO
-LOGGING_LEVEL_COM_EXAMPLE_RATELIMITER=DEBUG
-```
-
-### Production Configuration
-
-The single-server development configuration is not production-ready. PostgreSQL alone does not make enforcement distributed:
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/ratelimiter
-spring.datasource.username=postgres
-spring.datasource.password=your_password
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
-```
-
-## 🧪 Testing
-
-Run the test suite:
-
-```bash
-./mvnw test
-```
-
-Run with coverage:
-
-```bash
-./mvnw jacoco:report
-```
-
-Coverage report: `target/site/jacoco/index.html`
-
-## 📊 Rate Limiting Algorithms
-
-### Token Bucket
-- **Best For**: Burst traffic handling
-- **Features**: Smooth refill rate, allows controlled bursts
-- **Config**: `maxRequests`, `windowDurationSeconds`
-
-### Leaky Bucket
-- **Best For**: Constant-rate limiting
-- **Features**: FIFO queue, steady output rate
-- **Config**: `maxRequests`, `windowDurationSeconds`
-
-### Sliding Window
-- **Best For**: Simple time-window based limiting
-- **Features**: Counter-based, low memory overhead
-- **Config**: `maxRequests`, `windowDurationSeconds`
-
-### Sliding Window Log
-- **Best For**: Precise request tracking
-- **Features**: Maintains timestamp log, most accurate
-- **Config**: `maxRequests`, `windowDurationSeconds`
-
-## 🔒 Security
-
-- **JWT Tokens**: 24-hour expiration (configurable)
-- **Password Hashing**: BCrypt with salt
-- **CORS**: Explicit origin allowlist, empty by default
-- **CSRF Protection**: Enabled by default
-- **Rate Limiting**: Built-in protection against abuse
-
-## 📈 Performance Considerations
-
-- **Persistent state**: Limits and bans are stored in the database
-- **Connection Pooling**: HikariCP for database connections
-- **Single backend instance**: Enforcement is serialized within one process
-- **Efficient Algorithms**: O(1) or O(log n) operations
-
-## 🐛 Troubleshooting
-
-### Port 8080 Already in Use
-```bash
-# Windows
-netstat -ano | findstr :8080
-
-# Linux/Mac
-lsof -i :8080
-```
-
-### Database Connection Issues
-Check `application.properties` for correct connection string and credentials.
-
-### Storage Errors
-Check that the backend can write to its data directory and that no other process is using the database.
-
-## 📝 Database Schema
-
-### Users Table
-```sql
-CREATE TABLE users (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-### Applications Table
-```sql
-CREATE TABLE applications (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  user_id BIGINT NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  description TEXT,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id)
-);
-```
-
-### API Keys Table
-```sql
-CREATE TABLE api_keys (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  application_id BIGINT NOT NULL,
-  key_hash VARCHAR(255) UNIQUE NOT NULL,
-  name VARCHAR(255),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  last_used_at TIMESTAMP,
-  FOREIGN KEY (application_id) REFERENCES applications(id)
-);
-```
-
-### Rate Limit Policies Table
-```sql
-CREATE TABLE rate_limit_policies (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  api_key_id BIGINT NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  algorithm VARCHAR(50),
-  max_requests INT,
-  window_duration_seconds INT,
-  enabled BOOLEAN DEFAULT true,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (api_key_id) REFERENCES api_keys(id)
-);
-```
-
-### Request Telemetry Table
-```sql
-CREATE TABLE request_telemetry (
-  id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  api_key_id BIGINT NOT NULL,
-  policy_id BIGINT,
-  timestamp TIMESTAMP,
-  request_path VARCHAR(2048),
-  request_method VARCHAR(10),
-  status_code INT,
-  allowed BOOLEAN,
-  tokens_consumed INT,
-  FOREIGN KEY (api_key_id) REFERENCES api_keys(id),
-  FOREIGN KEY (policy_id) REFERENCES rate_limit_policies(id)
-);
-```
-
-## 📚 Additional Resources
-
-- [Spring Boot Documentation](https://spring.io/projects/spring-boot)
-- [JWT Best Practices](https://tools.ietf.org/html/rfc8949)
-- [Rate Limiting Algorithms](https://en.wikipedia.org/wiki/Token_bucket)
-
-## 📄 License
-
-This project is provided as-is for educational and production use.
-
-## 👨‍💻 Development
-
-Built with Spring Boot 4.2.0, Java 17, and Maven. Current enforcement supports one backend instance.
-
----
-
-**Last Updated**: 2026-12-02  
-**Current Version**: 0.0.1-SNAPSHOT  
-**Status**: Running ✅
+Developed by Eesa Munir.
